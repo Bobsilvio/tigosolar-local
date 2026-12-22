@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Konfigurácia Tigo Integrácie",
-        "description": "Vložte lokálnu IP adresu vášho Tigo CCA (napr. 192.168.1.100). Pri firmvéri >= 4.0.4 budete vyzvaní na prihlásenie do účtu Tigo.",
+        "description": "Vložte lokálnu IP adresu vášho Tigo CCA (napr. 192.168.1.100). Pri firmvéri novšom ako 4.0.8 budete vyzvaní na prihlásenie do účtu Tigo.",
         "data": {
           "ip_address": "IP adresa",
           "source": "Zdroj",

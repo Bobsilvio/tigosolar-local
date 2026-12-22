@@ -98,7 +98,7 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 if not self._probe.get("reachable"):
                     errors["base"] = "cannot_connect"
                 elif self._probe.get("requires_cloud"):
-                    # Firmware >= 4.0.4 (o locale bloccato): passa al login cloud
+                    # Firmware > 4.0.8 (o locale bloccato): passa al login cloud
                     return await self.async_step_cloud()
                 else:
                     # Locale accessibile: sorgente CCA classica

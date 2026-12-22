@@ -44,10 +44,10 @@ def _get_json(url: str, *, params: dict | None = None, timeout: float = 6.0) -> 
         return None
     except requests.exceptions.ChunkedEncodingError as e:
         # Il CCA chiude la connessione dopo pochi byte (IncompleteRead): succede
-        # con i firmware che bloccano l'accesso locale ai dati (>= 4.0.4).
+        # con i firmware che bloccano l'accesso locale ai dati (> 4.0.8).
         _log_throttled(
             "truncated", logging.WARNING,
-            f"Tigo: risposta troncata da {url} ({e}). Se il firmware del CCA è >= 4.0.4 "
+            f"Tigo: risposta troncata da {url} ({e}). Se il firmware del CCA è > 4.0.8 "
             "l'accesso locale non è più disponibile: riconfigura l'integrazione con la sorgente Cloud."
         )
         return None

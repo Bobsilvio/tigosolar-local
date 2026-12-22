@@ -2,7 +2,7 @@
 
 API cloud v4 (``mapi.tigoenergy.com``, la stessa dell'app) con fallback v3,
 gestione token, opzione Premium, backoff/throttle e Repair in caso di outage.
-Usata per CCA con firmware >= 4.0.4 (endpoint locali protetti) o per chi non
+Usata per CCA con firmware > 4.0.8 (endpoint locali protetti) o per chi non
 ha accesso locale al CCA.
 """
 

@@ -19,12 +19,12 @@ AUTH_HEADER = {
     "User-Agent": "Mozilla/5.0"
 }
 
-# --- Cloud Tigo (firmware locale >= 4.0.4: endpoint locali protetti da password) ---
-# Soglia oltre la quale il firmware locale richiede login: si passa al cloud.
-FIRMWARE_CLOUD_MIN = (4, 0, 4)
+# --- Cloud Tigo (firmware locale > 4.0.8: endpoint locali protetti da password) ---
+# Primo firmware che blocca il locale: da qui in su si passa al cloud (locale fino a 4.0.8 incluso).
+FIRMWARE_CLOUD_MIN = (4, 0, 9)
 
 CONF_SYSTEM_ID = "system_id"
-# Forza il cloud anche con firmware locale < 4.0.4 (test/debug)
+# Forza il cloud anche con firmware locale <= 4.0.8 (test/debug)
 CONF_FORCE_CLOUD = "force_cloud"
 
 # --- Scan interval (opzioni) ---

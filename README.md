@@ -39,7 +39,7 @@ Open the Tigo app on your phone and move as close as possible to the CCA to esta
 Once it reboots, the integration should start working again.
 
 > [!IMPORTANT]
-> If your CCA firmware is **>= 4.0.4**, the local endpoints are password-locked and local data is no
+> If your CCA firmware is **newer than 4.0.8**, the local endpoints are password-locked and local data is no
 > longer accessible. In that case use the **Cloud source** — see [Cloud source](#cloud-source) below.
 
 ## HACS
@@ -58,7 +58,7 @@ This integration can be installed manually or via HACS when available.
 
 4. Choose the source:
    - **CCA** / **ESP32_WS**: enter the **local IP address** (e.g., `192.168.1.100`). On CCA firmware
-     **>= 4.0.4** the setup then asks for your **Tigo account email and password** and uses the
+     **newer than 4.0.8** the setup then asks for your **Tigo account email and password** and uses the
      [Cloud source](#cloud-source).
    - **CLOUD**: no IP needed, just your Tigo account (same credentials as the Tigo app).
 
@@ -89,13 +89,13 @@ This integration can be installed manually or via HACS when available.
 
 - **CCA** – Tigo Cloud Connect Advanced (local)
 - **ESP32** – ESP32-based Tigo panel monitoring firmware ([project link](https://github.com/Bobsilvio/tigo_server))
-- **Cloud** – Tigo account (`mapi.tigoenergy.com`, legacy `api2.tigoenergy.com` as fallback), for CCA firmware >= 4.0.4 (local endpoints password-locked) or when you have no local access
+- **Cloud** – Tigo account (`mapi.tigoenergy.com`, legacy `api2.tigoenergy.com` as fallback), for CCA firmware newer than 4.0.8 (local endpoints password-locked) or when you have no local access
 
 ---
 
 ## Cloud source
 
-Newer CCA firmware (**>= 4.0.4**) password-locks the local `/cgi-bin` endpoints, so local data
+Newer CCA firmware (**after 4.0.8**) password-locks the local `/cgi-bin` endpoints, so local data
 becomes unreachable. The Cloud source reads the same data the official Tigo app shows.
 
 During setup either pick **CLOUD** directly, or enter the local IP: the integration **detects the

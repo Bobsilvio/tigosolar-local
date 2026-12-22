@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Tigo Setup",
-        "description": "Choose the data source. **CCA** / **ESP32_WS**: enter the local IP (with CCA firmware >= 4.0.4 you will be asked to sign in to your Tigo account). **CLOUD**: Tigo cloud account, no IP needed.",
+        "description": "Choose the data source. **CCA** / **ESP32_WS**: enter the local IP (with CCA firmware newer than 4.0.8 you will be asked to sign in to your Tigo account). **CLOUD**: Tigo cloud account, no IP needed.",
         "data": {
           "ip_address": "IP Address (not needed for CLOUD)",
           "source": "Source",
