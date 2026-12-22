@@ -22,8 +22,8 @@ async def async_get_config_entry_diagnostics(
     coordinator = store.get("coordinator")
     return {
         "entry": {
-            "data": async_redact_data(dict(entry.data), {"password", "username", "email"}),
-            "options": async_redact_data(dict(entry.options), {"password", "username", "email"}),
+            "data": async_redact_data(dict(entry.data), {"password", "local_password", "username", "email"}),
+            "options": async_redact_data(dict(entry.options), {"password", "local_password", "username", "email"}),
             "version": entry.version,
         },
         "source": store.get("source"),

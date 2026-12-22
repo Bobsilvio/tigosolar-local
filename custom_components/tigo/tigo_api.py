@@ -6,8 +6,9 @@ import logging
 import time
 import websocket
 import json
+import base64
 from requests.adapters import HTTPAdapter
-from .const import AUTH_HEADER, FIRMWARE_CLOUD_MIN, _LOGGER
+from .const import AUTH_HEADER, LOCAL_USER, FIRMWARE_CLOUD_MIN, _LOGGER
 from .esp_ids import long_address
 
 _session: requests.Session | None = None
@@ -30,10 +31,20 @@ def _log_throttled(key: str, level: int, msg: str, min_interval_sec: int = 1800)
         _LAST_LOG[key] = now
         _LOGGER.log(level, msg)
 
-def _get_json(url: str, *, params: dict | None = None, timeout: float = 6.0) -> dict | list | None:
+def _auth_header(password: str | None = None) -> dict:
+    """Header per il pannello web locale del CCA (Basic auth Tigo:<password>).
+
+    password None/vuota -> default di fabbrica $olar (AUTH_HEADER)."""
+    if not password:
+        return AUTH_HEADER
+    token = base64.b64encode(f"{LOCAL_USER}:{password}".encode()).decode()
+    return {**AUTH_HEADER, "Authorization": f"Basic {token}"}
+
+
+def _get_json(url: str, *, params: dict | None = None, timeout: float = 6.0, password: str | None = None) -> dict | list | None:
     s = _get_session()
     try:
-        r = s.get(url, headers=AUTH_HEADER, params=params or {}, timeout=timeout)
+        r = s.get(url, headers=_auth_header(password), params=params or {}, timeout=timeout)
         r.raise_for_status()
         return r.json()
     except requests.exceptions.ConnectTimeout:
@@ -109,7 +120,7 @@ def fetch_tigo_data_from_ws(ws_url: str) -> dict:
     return panel_data
 
 
-def fetch_tigo_data_from_ip(ip: str) -> dict:
+def fetch_tigo_data_from_ip(ip: str, password: str | None = None) -> dict:
     base_url = f"http://{ip}/cgi-bin/summary_data"
     date = datetime.now().date().isoformat()
     temps = ["vin", "pin", "rssi"]
@@ -117,7 +128,7 @@ def fetch_tigo_data_from_ip(ip: str) -> dict:
     panel_data: dict[str, dict] = {}
 
     params = {"date": date, "temp": "pin", "_": int(time.time())}
-    data = _get_json(base_url, params=params, timeout=6.0)
+    data = _get_json(base_url, params=params, timeout=6.0, password=password)
     if not isinstance(data, dict):
         return {}
     dataset = data.get("dataset", [])
@@ -128,7 +139,7 @@ def fetch_tigo_data_from_ip(ip: str) -> dict:
 
     for temp in temps:
         params = {"date": date, "temp": temp, "_": int(time.time())}
-        data = _get_json(base_url, params=params, timeout=6.0)
+        data = _get_json(base_url, params=params, timeout=6.0, password=password)
         if not isinstance(data, dict):
             continue
         ds = data.get("dataset", [])
@@ -169,9 +180,9 @@ def fetch_tigo_data_from_ip(ip: str) -> dict:
     return panel_data or {}
 
 
-def fetch_tigo_layout_from_ip(ip: str) -> dict:
+def fetch_tigo_layout_from_ip(ip: str, password: str | None = None) -> dict:
     url = f"http://{ip}/cgi-bin/summary_config"
-    data = _get_json(url, timeout=6.0)
+    data = _get_json(url, timeout=6.0, password=password)
     if not isinstance(data, list):
         return {}
 
@@ -215,21 +226,21 @@ def fetch_tigo_layout_from_ip(ip: str) -> dict:
     return layout
 
 
-def fetch_tigo_energy_history(ip: str) -> list[dict]:
+def fetch_tigo_energy_history(ip: str, password: str | None = None) -> list[dict]:
     url = f"http://{ip}/cgi-bin/summary_energy"
-    data = _get_json(url, timeout=6.0)
+    data = _get_json(url, timeout=6.0, password=password)
     if not isinstance(data, list):
         return []
     return [{"date": d[0], "energy_wh": d[1]} for d in data if isinstance(d, list) and len(d) == 2]
 
-def fetch_daily_energy(ip: str) -> dict:
+def fetch_daily_energy(ip: str, password: str | None = None) -> dict:
     base_url = f"http://{ip}/cgi-bin/summary_data"
     today = datetime.now().date()
     history = []
 
     def get_day_energy(date_str: str) -> float:
         params = {"date": date_str, "temp": "pin", "_": int(time.time())}
-        data = _get_json(base_url, params=params, timeout=8.0)
+        data = _get_json(base_url, params=params, timeout=8.0, password=password)
         if not isinstance(data, dict):
             return 0.0
         dataset = data.get("dataset", [])
@@ -290,7 +301,7 @@ def _tcp_reachable(ip: str, port: int = 80, timeout: float = 3.0) -> bool:
         return False
 
 
-def probe_local(ip: str) -> dict:
+def probe_local(ip: str, password: str | None = None) -> dict:
     """Sonda il CCA locale per decidere se usare la sorgente locale o il cloud.
 
     Ritorna:
@@ -301,14 +312,14 @@ def probe_local(ip: str) -> dict:
         senza accesso locale ai dati (password nuova) -> serve login cloud
     """
     reachable = _tcp_reachable(ip)
-    info = fetch_device_info(ip) if reachable else {}
+    info = fetch_device_info(ip, password) if reachable else {}
     software = info.get("software")
     version = _parse_version(software)
 
     local_ok = False
     if reachable:
         try:
-            local_ok = bool(fetch_tigo_data_from_ip(ip))
+            local_ok = bool(fetch_tigo_data_from_ip(ip, password))
         except Exception:
             local_ok = False
 
@@ -328,9 +339,9 @@ def probe_local(ip: str) -> dict:
     }
 
 
-def fetch_device_info(ip: str) -> dict:
+def fetch_device_info(ip: str, password: str | None = None) -> dict:
     url = f"http://{ip}/cgi-bin/mobile_api?cmd=DEVICE_INFO"
-    data = _get_json(url, timeout=6.0)
+    data = _get_json(url, timeout=6.0, password=password)
     if not isinstance(data, dict):
         return {}
 

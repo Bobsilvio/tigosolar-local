@@ -18,6 +18,8 @@ from .const import (
     SOURCE_CLOUD,
     CONF_SYSTEM_ID,
     CONF_FORCE_CLOUD,
+    CONF_LOCAL_PASSWORD,
+    DEFAULT_LOCAL_PASSWORD,
     _LOGGER,
 )
 from .cloud.api import API_AUTO, API_V3, API_V4, TigoApiError, TigoAuthError, async_create_client
@@ -70,6 +72,7 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ip_input = (user_input.get(CONF_IP_ADDRESS) or "").strip()
             source = user_input.get("source", SOURCE_CCA)
             force_cloud = user_input.get(CONF_FORCE_CLOUD, False)
+            local_pw = user_input.get(CONF_LOCAL_PASSWORD) or DEFAULT_LOCAL_PASSWORD
 
             # Cloud scelto esplicitamente: l'IP non serve
             if source == SOURCE_CLOUD:
@@ -88,11 +91,11 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
                 # ESP32: sorgente locale diretta, nessun rilevamento firmware
                 if source == SOURCE_ESP:
-                    return await self._create_local_entry(ip_input, SOURCE_ESP)
+                    return await self._create_local_entry(ip_input, SOURCE_ESP, local_pw)
 
                 # CCA: sonda il firmware locale
                 from .tigo_api import probe_local
-                self._probe = await self.hass.async_add_executor_job(probe_local, ip_input)
+                self._probe = await self.hass.async_add_executor_job(probe_local, ip_input, local_pw)
                 _LOGGER.debug("Probe locale %s: %s", ip_input, self._probe)
 
                 if not self._probe.get("reachable"):
@@ -102,13 +105,14 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     return await self.async_step_cloud()
                 else:
                     # Locale accessibile: sorgente CCA classica
-                    return await self._create_local_entry(ip_input, SOURCE_CCA)
+                    return await self._create_local_entry(ip_input, SOURCE_CCA, local_pw)
 
         return self.async_show_form(
             step_id="user",
             data_schema=vol.Schema({
                 vol.Optional(CONF_IP_ADDRESS, default=""): str,
                 vol.Required("source", default=SOURCE_CCA): vol.In(DATA_SOURCE),
+                vol.Optional(CONF_LOCAL_PASSWORD, default=DEFAULT_LOCAL_PASSWORD): str,
                 vol.Optional(CONF_FORCE_CLOUD, default=False): bool,
             }),
             errors=errors,
@@ -171,13 +175,13 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             data_schema=vol.Schema({vol.Required(CONF_SYSTEM_ID): vol.In(options)}),
         )
 
-    async def _create_local_entry(self, ip: str, source: str) -> FlowResult:
+    async def _create_local_entry(self, ip: str, source: str, password: str = DEFAULT_LOCAL_PASSWORD) -> FlowResult:
         unique_id = f"tigo_{ip.replace('.', '_')}_{source}"
         await self.async_set_unique_id(unique_id, raise_on_progress=False)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
             title=f"Tigo @ {ip} ({source})",
-            data={CONF_IP_ADDRESS: ip, "source": source},
+            data={CONF_IP_ADDRESS: ip, "source": source, CONF_LOCAL_PASSWORD: password},
         )
 
     async def _create_cloud_entry(self, system: dict) -> FlowResult:
@@ -294,6 +298,7 @@ class TigoOptionsFlow(config_entries.OptionsFlow):
                         "source": user_input.get("source", source),
                         OPT_SCAN_INTERVAL: scan_sec,
                         CONF_IP_ADDRESS: ip_input,
+                        CONF_LOCAL_PASSWORD: user_input.get(CONF_LOCAL_PASSWORD) or DEFAULT_LOCAL_PASSWORD,
                     },
                 )
             except ValueError as e:
@@ -305,9 +310,14 @@ class TigoOptionsFlow(config_entries.OptionsFlow):
         current_ip = self._config_entry.options.get(
             CONF_IP_ADDRESS, self._config_entry.data.get(CONF_IP_ADDRESS, "")
         )
+        current_pw = self._config_entry.options.get(
+            CONF_LOCAL_PASSWORD,
+            self._config_entry.data.get(CONF_LOCAL_PASSWORD, DEFAULT_LOCAL_PASSWORD),
+        )
         schema = vol.Schema({
             vol.Required(CONF_IP_ADDRESS, default=current_ip): str,
             vol.Required("source", default=source): vol.In(LOCAL_SOURCES),
+            vol.Optional(CONF_LOCAL_PASSWORD, default=current_pw): str,
             vol.Required(OPT_SCAN_INTERVAL, default=current_scan): vol.All(
                 vol.Coerce(int), vol.Range(min=SCAN_INTERVAL_MIN_SEC, max=SCAN_INTERVAL_MAX_SEC)
             ),

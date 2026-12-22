@@ -19,6 +19,13 @@ AUTH_HEADER = {
     "User-Agent": "Mozilla/5.0"
 }
 
+# Utente Basic-auth del pannello web locale del CCA (porta 80)
+LOCAL_USER = "Tigo"
+# Password web locale di default del CCA (sorgenti CCA/ESP)
+DEFAULT_LOCAL_PASSWORD = "$olar"
+# Chiave di config per la password web locale
+CONF_LOCAL_PASSWORD = "local_password"
+
 # --- Cloud Tigo (firmware locale > 4.0.8: endpoint locali protetti da password) ---
 # Primo firmware che blocca il locale: da qui in su si passa al cloud (locale fino a 4.0.8 incluso).
 FIRMWARE_CLOUD_MIN = (4, 0, 9)

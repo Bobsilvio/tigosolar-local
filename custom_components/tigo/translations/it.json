@@ -7,7 +7,11 @@
         "data": {
           "ip_address": "Indirizzo IP (non serve per CLOUD)",
           "source": "Sorgente",
-          "force_cloud": "Forza cloud (per test, ignora il firmware)"
+          "force_cloud": "Forza cloud (per test, ignora il firmware)",
+          "local_password": "Password pannello locale (lascia $olar se non l'hai cambiata)"
+        },
+        "data_description": {
+          "local_password": "Password HTTP Basic del pannello web del CCA (utente Tigo, porta 80). Default $olar."
         }
       },
       "cloud": {
@@ -63,7 +67,11 @@
           "enable_current": "Crea sensori di corrente per pannello",
           "enable_rssi": "Crea sensori di segnale per pannello",
           "verbose_logging": "Log di debug dettagliato",
-          "probe_extra_hardware": "Sonda e registra hardware extra (inverter/contatori/batterie) per la diagnostica"
+          "probe_extra_hardware": "Sonda e registra hardware extra (inverter/contatori/batterie) per la diagnostica",
+          "local_password": "Password pannello locale"
+        },
+        "data_description": {
+          "local_password": "Password HTTP Basic del pannello web del CCA (utente Tigo, porta 80)."
         }
       }
     },

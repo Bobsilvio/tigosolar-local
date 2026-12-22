@@ -17,6 +17,8 @@ from .const import (
     SCAN_INTERVAL_DEFAULT_SEC,
     SOURCE_CLOUD,
     SOURCE_ESP,
+    CONF_LOCAL_PASSWORD,
+    DEFAULT_LOCAL_PASSWORD,
     _LOGGER,
 )
 from .migration import async_migrate_entry  # noqa: F401  (usato da HA)
@@ -49,6 +51,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         or entry.title
     )
     source = entry.options.get("source") or entry.data.get("source") or "CCA"
+    local_password = (
+        entry.options.get(CONF_LOCAL_PASSWORD)
+        or entry.data.get(CONF_LOCAL_PASSWORD)
+        or DEFAULT_LOCAL_PASSWORD
+    )
 
     if source == SOURCE_CLOUD:
         from .cloud import async_setup_cloud_entry
@@ -66,7 +73,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     else:
         _LOGGER.debug("Using CCA IP source for Tigo at %s", ip_address)
         def _sync_fetch() -> dict:
-            return fetch_tigo_data_from_ip(ip_address)
+            return fetch_tigo_data_from_ip(ip_address, local_password)
         label = f"CCA {ip_address}"
 
     async def _async_update_method() -> dict:
@@ -99,6 +106,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     # --- nuovo: listener delle opzioni per applicare subito il nuovo intervallo ---
     async def _options_updated(hass: HomeAssistant, updated_entry: ConfigEntry) -> None:
+        store = hass.data.get(DOMAIN, {}).get(updated_entry.entry_id, {})
+        new_ip = (
+            updated_entry.options.get(CONF_IP_ADDRESS)
+            or updated_entry.data.get(CONF_IP_ADDRESS)
+        )
+        new_source = (
+            updated_entry.options.get("source")
+            or updated_entry.data.get("source")
+            or "CCA"
+        )
+        new_pw = (
+            updated_entry.options.get(CONF_LOCAL_PASSWORD)
+            or updated_entry.data.get(CONF_LOCAL_PASSWORD)
+            or DEFAULT_LOCAL_PASSWORD
+        )
+        if store and (
+            new_ip != store.get("ip")
+            or new_source != store.get("source")
+            or new_pw != store.get("password")
+        ):
+            await hass.config_entries.async_reload(updated_entry.entry_id)
+            return
         new_scan = int(
             updated_entry.options.get(
                 OPT_SCAN_INTERVAL,
@@ -140,6 +169,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         "coordinator": coordinator,
         "ip": ip_address,
         "source": source,
+        "password": local_password,
     }
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True

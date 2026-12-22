@@ -82,6 +82,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
     coordinator = hass.data[DOMAIN][entry.entry_id]["coordinator"]
     panel_data = coordinator.data
     ip_address = hass.data[DOMAIN][entry.entry_id]["ip"]
+    local_password = hass.data[DOMAIN][entry.entry_id].get("password")
 
     source = getattr(coordinator, "data_source", entry.options.get("source", "CCA"))
     _LOGGER.debug("Detected Tigo source: %s", source)
@@ -93,7 +94,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     if source == "CCA":
         try:
-            layout = await hass.async_add_executor_job(fetch_tigo_layout_from_ip, ip_address)
+            layout = await hass.async_add_executor_job(fetch_tigo_layout_from_ip, ip_address, local_password)
         except Exception as e:
             _LOGGER.warning("Errore fetch_tigo_layout_from_ip: %s", e)
             layout = {}
@@ -215,8 +216,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
 
     if source == "CCA":
         async def fetch_energy_data():
-            raw = await hass.async_add_executor_job(fetch_daily_energy, ip_address)
-            device_info = await hass.async_add_executor_job(fetch_device_info, ip_address)
+            raw = await hass.async_add_executor_job(fetch_daily_energy, ip_address, local_password)
+            device_info = await hass.async_add_executor_job(fetch_device_info, ip_address, local_password)
 
             _LOGGER.debug("Risultato da fetch_daily_energy: %s", raw)
 

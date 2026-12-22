@@ -7,7 +7,11 @@
         "data": {
           "ip_address": "IP Address (not needed for CLOUD)",
           "source": "Source",
-          "force_cloud": "Force cloud (for testing, ignore firmware)"
+          "force_cloud": "Force cloud (for testing, ignore firmware)",
+          "local_password": "Local panel password (leave $olar if unchanged)"
+        },
+        "data_description": {
+          "local_password": "HTTP Basic password of the CCA web panel (user Tigo, port 80). Default $olar."
         }
       },
       "cloud": {
@@ -63,7 +67,11 @@
           "enable_current": "Create per-panel current sensors",
           "enable_rssi": "Create per-panel signal sensors",
           "verbose_logging": "Verbose debug logging",
-          "probe_extra_hardware": "Probe & log extra hardware (inverters/meters/batteries) for diagnostics"
+          "probe_extra_hardware": "Probe & log extra hardware (inverters/meters/batteries) for diagnostics",
+          "local_password": "Local panel password"
+        },
+        "data_description": {
+          "local_password": "HTTP Basic password of the CCA web panel (user Tigo, port 80)."
         }
       }
     },
