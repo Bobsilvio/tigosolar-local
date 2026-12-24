@@ -130,6 +130,28 @@ def _minute_of_day(value: str | None) -> int | None:
         return None
 
 
+# ip -> (date, newest row minute, time.monotonic() when that row first appeared)
+_newest_rows: dict[str, tuple[str, int, float]] = {}
+
+
+def _cca_minute(ip: str, date: str, dataset: list[dict]) -> int:
+    """Estimate the CCA's current minute of the day from its newest row.
+
+    Counting from when that row appeared, instead of using Home Assistant's
+    clock, keeps this correct when the CCA clock is wrong.
+    """
+    minutes = (
+        _minute_of_day(entry.get("t"))
+        for block in reversed(dataset)
+        for entry in reversed(block.get("data") or [])
+    )
+    newest = next((minute for minute in minutes if minute is not None), 0)
+    last = _newest_rows.get(ip)
+    if last is None or last[:2] != (date, newest):
+        last = _newest_rows[ip] = (date, newest, time.monotonic())
+    return newest + int((time.monotonic() - last[2]) // 60)
+
+
 def _latest_readings(dataset: list[dict], now_minute: int) -> dict[str, float | None]:
     """Return each panel's newest reading, or None if it has no recent one.
 
@@ -162,20 +184,21 @@ def _latest_readings(dataset: list[dict], now_minute: int) -> dict[str, float | 
 
 def fetch_tigo_data_from_ip(ip: str, password: str | None = None) -> dict:
     base_url = f"http://{ip}/cgi-bin/summary_data"
-    # Row times are local wall-clock times, so use Home Assistant's time zone
-    now = dt_util.now()
-    now_minute = now.hour * 60 + now.minute
+    date = dt_util.now().date().isoformat()
+    now_minute = 0
 
     panel_data: dict[str, dict] = {}
 
     for temp in ("pin", "vin", "rssi"):
-        params = {"date": now.date().isoformat(), "temp": temp, "_": int(time.time())}
+        params = {"date": date, "temp": temp, "_": int(time.time())}
         data = _get_json(base_url, params=params, timeout=6.0, password=password)
         dataset = data.get("dataset") if isinstance(data, dict) else None
         if not dataset:
             if temp == "pin":
                 return {}
             continue
+        if temp == "pin":
+            now_minute = _cca_minute(ip, date, dataset)
         for panel, value in _latest_readings(dataset, now_minute).items():
             panel_data.setdefault(panel, {})[temp.capitalize()] = value
 
