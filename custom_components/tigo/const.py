@@ -43,3 +43,5 @@ SCAN_INTERVAL_MAX_SEC = 600                   # maximum (10 min)
 # --- Local CCA data freshness ---
 # The CCA logs one row per minute; readings older than this are reported as unknown.
 READING_MAX_AGE_MIN = 15
+# Key in the panel data holding the time of the newest CCA row with a reading
+LAST_PANEL_DATA = "last_panel_data"

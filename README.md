@@ -193,6 +193,7 @@ For **ESP32** the panel id is the optimizer's **long address** (64-bit, fixed in
 - `sensor.panel_a2_current` → Panel A2 Current
 - `sensor.tigo_today_production` → Tigo Today Production
 - `sensor.tigo_last_7_days_production` → Tigo Last 7 Days Production
+- `sensor.tigo_last_panel_data` → Tigo Last Panel Data (time of the CCA's newest panel reading)
 
 ### ESP32 Panels
 - `sensor.panel_a1_power` → Panel A1 Power

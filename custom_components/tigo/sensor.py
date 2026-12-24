@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 import calendar
 
 from .compat import link_via_device
-from .const import DOMAIN, READING_MAX_AGE_MIN, SOURCE_CLOUD, SOURCE_ESP, _LOGGER
+from .const import DOMAIN, LAST_PANEL_DATA, READING_MAX_AGE_MIN, SOURCE_CLOUD, SOURCE_ESP, _LOGGER
 from .esp_ids import adopt_short_ids, is_long_address
 from .tigo_api import fetch_tigo_data_from_ip, fetch_tigo_layout_from_ip, fetch_daily_energy, fetch_device_info
 
@@ -28,6 +28,7 @@ from homeassistant.const import (
 )
 
 from homeassistant.components.sensor import (
+    RestoreSensor,
     SensorDeviceClass,
     SensorStateClass,
 )
@@ -287,6 +288,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
                     device_class=device_class,
                 )
             )
+
+        entities.append(TigoLastPanelDataSensor(coordinator, cca_prefix))
 
     link_via_device(entities, system_device.id)
     async_add_entities(entities)
@@ -692,3 +695,28 @@ class TigoSystemSensor(CoordinatorEntity, SensorEntity):
             "weekly_energy": weekly_energy,
             "history_weekly_named": history_weekly_named,
         }
+
+
+class TigoLastPanelDataSensor(CoordinatorEntity, RestoreSensor):
+    """Time of the newest CCA row with a panel reading, kept overnight and across restarts."""
+
+    _attr_name = "Tigo Last Panel Data"
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+    _attr_icon = "mdi:clock-check-outline"
+
+    def __init__(self, coordinator, cca_prefix):
+        super().__init__(coordinator)
+        self._attr_unique_id = f"{cca_prefix}_tigo_system_last_panel_data"
+        self._attr_device_info = {"identifiers": {(DOMAIN, f"{cca_prefix}_tigo_system")}}
+        self._attr_native_value = (coordinator.data or {}).get(LAST_PANEL_DATA)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if self._attr_native_value is None and (last := await self.async_get_last_sensor_data()):
+            self._attr_native_value = last.native_value
+
+    def _handle_coordinator_update(self) -> None:
+        # No rows yet after midnight: keep the previous time
+        if last := (self.coordinator.data or {}).get(LAST_PANEL_DATA):
+            self._attr_native_value = last
+        super()._handle_coordinator_update()
