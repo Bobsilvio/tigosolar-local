@@ -82,7 +82,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(
             entry, data=data, options=options, version=CONFIG_VERSION
         )
-        _LOGGER.info("Tigo: entry di tigosolar-online convertita in sorgente Cloud")
+        _LOGGER.info("Tigo: tigosolar-online entry converted to Cloud source")
         return True
 
     source = entry.options.get("source") or data.get("source")
@@ -119,7 +119,7 @@ def _migrate_legacy_cloud(hass: HomeAssistant, entry: ConfigEntry, data: dict) -
         unique_id=f"tigo-{sid}",
         version=CONFIG_VERSION,
     )
-    _LOGGER.info("Tigo: sorgente Cloud legacy migrata al nuovo motore (system %s)", sid)
+    _LOGGER.info("Tigo: legacy Cloud source migrated to the new engine (system %s)", sid)
 
 
 def _migrate_legacy_cloud_registry(hass: HomeAssistant, entry: ConfigEntry, sid: int) -> None:
@@ -149,7 +149,7 @@ def _migrate_legacy_cloud_registry(hass: HomeAssistant, entry: ConfigEntry, sid:
             _LOGGER.debug("Tigo migration: %s unique_id %s -> %s", ent.entity_id, uid, new_uid)
         else:
             ent_reg.async_remove(ent.entity_id)
-            _LOGGER.debug("Tigo migration: rimosso %s (nessun equivalente)", ent.entity_id)
+            _LOGGER.debug("Tigo migration: removed %s (no equivalent)", ent.entity_id)
 
     # Device: tigo_cloud_{sid}_system -> {sid}; tigo_cloud_{sid}_{oid} -> {oid}
     dev_reg = dr.async_get(hass)

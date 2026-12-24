@@ -48,28 +48,28 @@ def _get_json(url: str, *, params: dict | None = None, timeout: float = 6.0, pas
         r.raise_for_status()
         return r.json()
     except requests.exceptions.ConnectTimeout:
-        _log_throttled(f"timeout:{url}", logging.INFO, f"Tigo timeout su {url}: probabile standby notturno")
+        _log_throttled(f"timeout:{url}", logging.INFO, f"Tigo timeout on {url}: likely nightly standby")
         return None
     except requests.exceptions.ReadTimeout:
-        _log_throttled(f"readtimeout:{url}", logging.INFO, f"Tigo read-timeout su {url}: probabile standby notturno")
+        _log_throttled(f"readtimeout:{url}", logging.INFO, f"Tigo read-timeout on {url}: likely nightly standby")
         return None
     except requests.exceptions.ChunkedEncodingError as e:
         # Il CCA chiude la connessione dopo pochi byte (IncompleteRead): succede
         # con i firmware che bloccano l'accesso locale ai dati (> 4.0.8).
         _log_throttled(
             "truncated", logging.WARNING,
-            f"Tigo: risposta troncata da {url} ({e}). Se il firmware del CCA è > 4.0.8 "
-            "l'accesso locale non è più disponibile: riconfigura l'integrazione con la sorgente Cloud."
+            f"Tigo: truncated response from {url} ({e}). If the CCA firmware is > 4.0.8 "
+            "local access is no longer available: reconfigure the integration with the Cloud source."
         )
         return None
     except requests.exceptions.ConnectionError as e:
-        _log_throttled(f"connerr:{url}", logging.INFO, f"Tigo non raggiungibile ({e.__class__.__name__}): {url}")
+        _log_throttled(f"connerr:{url}", logging.INFO, f"Tigo unreachable ({e.__class__.__name__}): {url}")
         return None
     except ValueError as e:
-        _log_throttled(f"badjson:{url}", logging.WARNING, f"Tigo JSON non valido da {url}: {e}")
+        _log_throttled(f"badjson:{url}", logging.WARNING, f"Tigo invalid JSON from {url}: {e}")
         return None
     except Exception as e:
-        _log_throttled(f"generic:{url}", logging.WARNING, f"Errore generico su {url}: {e}")
+        _log_throttled(f"generic:{url}", logging.WARNING, f"Generic error on {url}: {e}")
         return None
 
 def fetch_tigo_data_from_ws(ws_url: str) -> dict:
@@ -80,7 +80,7 @@ def fetch_tigo_data_from_ws(ws_url: str) -> dict:
         ws.close()
         data_list = json.loads(raw) if raw else []
     except Exception as e:
-        _log_throttled(f"ws:{ws_url}", logging.INFO, f"Errore WS fetch: {e}")
+        _log_throttled(f"ws:{ws_url}", logging.INFO, f"WS fetch error: {e}")
         return {}
 
     modules = [m for m in (data_list or []) if isinstance(m, dict)]

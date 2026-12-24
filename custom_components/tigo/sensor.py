@@ -96,7 +96,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         try:
             layout = await hass.async_add_executor_job(fetch_tigo_layout_from_ip, ip_address, local_password)
         except Exception as e:
-            _LOGGER.warning("Errore fetch_tigo_layout_from_ip: %s", e)
+            _LOGGER.warning("fetch_tigo_layout_from_ip error: %s", e)
             layout = {}
     else:
         layout = {"system": {"inverters": []}}
@@ -219,7 +219,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
             raw = await hass.async_add_executor_job(fetch_daily_energy, ip_address, local_password)
             device_info = await hass.async_add_executor_job(fetch_device_info, ip_address, local_password)
 
-            _LOGGER.debug("Risultato da fetch_daily_energy: %s", raw)
+            _LOGGER.debug("fetch_daily_energy result: %s", raw)
 
             history = raw.get("history", [])
             today_energy = raw.get("today_energy", 0)

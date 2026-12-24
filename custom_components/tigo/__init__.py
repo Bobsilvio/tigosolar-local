@@ -35,11 +35,11 @@ def _with_retries(fn: Callable[[], dict], label: str, attempts: int = 5, base_sl
         except Exception as e:
             last_err = e
             wait = min(base_sleep * i, 60)
-            _LOGGER.debug("[%s] tentativo %d/%d fallito: %s → ritento tra %ss", label, i, attempts, e, wait)
+            _LOGGER.debug("[%s] attempt %d/%d failed: %s → retrying in %ss", label, i, attempts, e, wait)
             if i < attempts:
                 import time as _t
                 _t.sleep(wait)
-    _LOGGER.debug("[%s] ancora non raggiungibile dopo %d tentativi: %s", label, attempts, last_err)
+    _LOGGER.debug("[%s] still unreachable after %d attempts: %s", label, attempts, last_err)
     raise last_err
 
 
@@ -135,7 +135,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             )
         )
         coordinator.update_interval = timedelta(seconds=new_scan)
-        _LOGGER.info("⏱️ Tigo scan interval aggiornato a %ss", new_scan)
+        _LOGGER.info("⏱️ Tigo scan interval updated to %ss", new_scan)
         # opzionale: triggera un refresh immediato
         await coordinator.async_request_refresh()
 
@@ -149,20 +149,20 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await coordinator.async_refresh()
         if coordinator.last_update_success:
             success = True
-            _LOGGER.info("✅ Tigo primo refresh riuscito (tentativo %d/%d)", i, max_first_attempts)
+            _LOGGER.info("✅ Tigo first refresh succeeded (attempt %d/%d)", i, max_first_attempts)
             break
         wait = min(first_delay * i, 60)
         _LOGGER.warning(
-            "Tigo non raggiungibile al primo avvio (tentativo %d/%d). "
-            "Probabile standby notturno. Riprovo tra %ss…",
+            "Tigo unreachable at first startup (attempt %d/%d). "
+            "Likely nightly standby. Retrying in %ss…",
             i, max_first_attempts, wait
         )
         await asyncio.sleep(wait)
 
     if not success:
         _LOGGER.warning(
-            "⚠️ Proseguo il setup di Tigo anche senza dati iniziali. "
-            "I sensori verranno creati e si aggiorneranno automaticamente appena il CCA/ESP si sveglia."
+            "⚠️ Continuing Tigo setup even without initial data. "
+            "The sensors will be created and will update automatically as soon as the CCA/ESP wakes up."
         )
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = {
