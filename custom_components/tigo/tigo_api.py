@@ -9,7 +9,7 @@ import json
 import base64
 from requests.adapters import HTTPAdapter
 from homeassistant.util import dt as dt_util
-from .const import AUTH_HEADER, LOCAL_USER, FIRMWARE_CLOUD_MIN, READING_MAX_AGE_MIN, _LOGGER
+from .const import AUTH_HEADER, LOCAL_USER, FIRMWARE_CLOUD_MIN, LAST_PANEL_DATA, READING_MAX_AGE_MIN, _LOGGER
 from .esp_ids import long_address
 
 _session: requests.Session | None = None
@@ -182,12 +182,30 @@ def _latest_readings(dataset: list[dict], now_minute: int) -> dict[str, float | 
     return readings
 
 
+def _last_reading_minute(dataset: list[dict]) -> int | None:
+    """Return the time of the newest row with a reading, in minutes since midnight."""
+    for block in reversed(dataset):
+        for entry in reversed(block.get("data") or []):
+            minute = _minute_of_day(entry.get("t"))
+            if minute is None:
+                continue
+            for raw in entry.get("d") or []:
+                try:
+                    float(raw)
+                except (TypeError, ValueError):
+                    continue
+                return minute
+    return None
+
+
 def fetch_tigo_data_from_ip(ip: str, password: str | None = None) -> dict:
     base_url = f"http://{ip}/cgi-bin/summary_data"
-    date = dt_util.now().date().isoformat()
+    now = dt_util.now()
+    date = now.date().isoformat()
     now_minute = 0
 
     panel_data: dict[str, dict] = {}
+    last_minute: int | None = None
 
     for temp in ("pin", "vin", "rssi"):
         params = {"date": date, "temp": temp, "_": int(time.time())}
@@ -199,6 +217,7 @@ def fetch_tigo_data_from_ip(ip: str, password: str | None = None) -> dict:
             continue
         if temp == "pin":
             now_minute = _cca_minute(ip, date, dataset)
+            last_minute = _last_reading_minute(dataset)
         for panel, value in _latest_readings(dataset, now_minute).items():
             panel_data.setdefault(panel, {})[temp.capitalize()] = value
 
@@ -214,6 +233,10 @@ def fetch_tigo_data_from_ip(ip: str, password: str | None = None) -> dict:
         else:
             values["Iin"] = round(pin / vin, 2) if vin > 0 else 0.0
 
+    if last_minute is not None:
+        panel_data[LAST_PANEL_DATA] = now.replace(
+            hour=last_minute // 60, minute=last_minute % 60, second=0, microsecond=0
+        )
     return panel_data
 
 
