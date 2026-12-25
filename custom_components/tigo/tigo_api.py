@@ -8,7 +8,8 @@ import websocket
 import json
 import base64
 from requests.adapters import HTTPAdapter
-from .const import AUTH_HEADER, LOCAL_USER, FIRMWARE_CLOUD_MIN, _LOGGER
+from homeassistant.util import dt as dt_util
+from .const import AUTH_HEADER, LOCAL_USER, FIRMWARE_CLOUD_MIN, READING_MAX_AGE_MIN, _LOGGER
 from .esp_ids import long_address
 
 _session: requests.Session | None = None
@@ -120,64 +121,100 @@ def fetch_tigo_data_from_ws(ws_url: str) -> dict:
     return panel_data
 
 
+def _minute_of_day(value: str | None) -> int | None:
+    """Convert a CCA "HH:MM" row time to minutes since midnight."""
+    try:
+        hours, minutes = str(value).split(":")[:2]
+        return int(hours) * 60 + int(minutes)
+    except ValueError:
+        return None
+
+
+# ip -> (date, newest row minute, time.monotonic() when that row first appeared)
+_newest_rows: dict[str, tuple[str, int, float]] = {}
+
+
+def _cca_minute(ip: str, date: str, dataset: list[dict]) -> int:
+    """Estimate the CCA's current minute of the day from its newest row.
+
+    Counting from when that row appeared, instead of using Home Assistant's
+    clock, keeps this correct when the CCA clock is wrong.
+    """
+    minutes = (
+        _minute_of_day(entry.get("t"))
+        for block in reversed(dataset)
+        for entry in reversed(block.get("data") or [])
+    )
+    newest = next((minute for minute in minutes if minute is not None), 0)
+    last = _newest_rows.get(ip)
+    if last is None or last[:2] != (date, newest):
+        last = _newest_rows[ip] = (date, newest, time.monotonic())
+    return newest + int((time.monotonic() - last[2]) // 60)
+
+
+def _latest_readings(dataset: list[dict], now_minute: int) -> dict[str, float | None]:
+    """Return each panel's newest reading, or None if it has no recent one.
+
+    The CCA starts a new block, with its own panel order, whenever the set of
+    reporting panels changes, and sends "-" for a panel with no reading.
+    """
+    default_order = dataset[0].get("order") or []
+    readings: dict[str, float | None] = {
+        panel: None for block in dataset for panel in block.get("order") or default_order
+    }
+    oldest = now_minute - READING_MAX_AGE_MIN
+
+    for block in reversed(dataset):
+        order = block.get("order") or default_order
+        for entry in reversed(block.get("data") or []):
+            minute = _minute_of_day(entry.get("t"))
+            if minute is None:
+                continue
+            if minute < oldest:
+                return readings
+            for panel, raw in zip(order, entry.get("d") or []):
+                if readings[panel] is not None:
+                    continue
+                try:
+                    readings[panel] = float(raw)
+                except (TypeError, ValueError):
+                    pass
+    return readings
+
+
 def fetch_tigo_data_from_ip(ip: str, password: str | None = None) -> dict:
     base_url = f"http://{ip}/cgi-bin/summary_data"
-    date = datetime.now().date().isoformat()
-    temps = ["vin", "pin", "rssi"]
+    date = dt_util.now().date().isoformat()
+    now_minute = 0
 
     panel_data: dict[str, dict] = {}
 
-    params = {"date": date, "temp": "pin", "_": int(time.time())}
-    data = _get_json(base_url, params=params, timeout=6.0, password=password)
-    if not isinstance(data, dict):
-        return {}
-    dataset = data.get("dataset", [])
-    if not dataset or "order" not in dataset[0]:
-        return {}
-
-    panel_order = dataset[0]["order"]
-
-    for temp in temps:
+    for temp in ("pin", "vin", "rssi"):
         params = {"date": date, "temp": temp, "_": int(time.time())}
         data = _get_json(base_url, params=params, timeout=6.0, password=password)
-        if not isinstance(data, dict):
+        dataset = data.get("dataset") if isinstance(data, dict) else None
+        if not dataset:
+            if temp == "pin":
+                return {}
             continue
-        ds = data.get("dataset", [])
-        if not ds:
-            continue
+        if temp == "pin":
+            now_minute = _cca_minute(ip, date, dataset)
+        for panel, value in _latest_readings(dataset, now_minute).items():
+            panel_data.setdefault(panel, {})[temp.capitalize()] = value
 
-        for block in reversed(ds):
-            current_order = block.get("order") or panel_order
-            for entry in reversed(block.get("data", [])):
-                raw = entry.get("d")
-                if not raw:
-                    continue
-                for i, panel in enumerate(current_order):
-                    if i < len(raw):
-                        try:
-                            val = float(raw[i])
-                        except (TypeError, ValueError):
-                            val = 0.0
-                        k = temp.capitalize()
-                        panel_data.setdefault(panel, {})[k] = val
-                break
-            if panel_data:
-                break
-
-    for panel, values in panel_data.items():
+    for values in panel_data.values():
         # RSSI è sempre negativo in dBm
         rssi = values.get("Rssi")
-        if rssi is not None and rssi != 0:
+        if rssi:
             values["Rssi"] = -abs(rssi)
 
-        try:
-            vin = float(values.get("Vin", 0) or 0)
-            pin = float(values.get("Pin", 0) or 0)
+        pin, vin = values.get("Pin"), values.get("Vin")
+        if pin is None or vin is None:
+            values["Iin"] = None
+        else:
             values["Iin"] = round(pin / vin, 2) if vin > 0 else 0.0
-        except (TypeError, ValueError):
-            values["Iin"] = 0.0
 
-    return panel_data or {}
+    return panel_data
 
 
 def fetch_tigo_layout_from_ip(ip: str, password: str | None = None) -> dict:

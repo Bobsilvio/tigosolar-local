@@ -15,7 +15,7 @@ from homeassistant.util import dt as dt_util
 import calendar
 
 from .compat import link_via_device
-from .const import DOMAIN, SOURCE_CLOUD, SOURCE_ESP, _LOGGER
+from .const import DOMAIN, READING_MAX_AGE_MIN, SOURCE_CLOUD, SOURCE_ESP, _LOGGER
 from .esp_ids import adopt_short_ids, is_long_address
 from .tigo_api import fetch_tigo_data_from_ip, fetch_tigo_layout_from_ip, fetch_daily_energy, fetch_device_info
 
@@ -424,6 +424,10 @@ class TigoPanelSensor(CoordinatorEntity, SensorEntity):
             "mp": self._layout.get("MP"),
         }
 
+
+_MAX_INTEGRATION_GAP = timedelta(minutes=READING_MAX_AGE_MIN)
+
+
 class _EnergyIntegrator:
     """Integrazione trapezoidale semplice da W a kWh."""
     def __init__(self):
@@ -435,7 +439,8 @@ class _EnergyIntegrator:
         if w is None:
             return self.kwh
         now = now or dt_util.utcnow()
-        if self.last_ts is None:
+        # Don't interpolate across long gaps (e.g. overnight): restart from this reading
+        if self.last_ts is None or now - self.last_ts > _MAX_INTEGRATION_GAP:
             self.last_ts = now
             self.last_w = float(w)
             return self.kwh
