@@ -272,7 +272,7 @@ def fetch_tigo_energy_history(ip: str, password: str | None = None) -> list[dict
 
 def fetch_daily_energy(ip: str, password: str | None = None) -> dict:
     base_url = f"http://{ip}/cgi-bin/summary_data"
-    today = datetime.now().date()
+    today = dt_util.now().date()
     history = []
 
     def get_day_energy(date_str: str) -> float:
