@@ -80,13 +80,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         try:
             return await hass.async_add_executor_job(_with_retries, _sync_fetch, label)
         except Exception as e:
-            # UpdateFailed → HA logga una riga sola (niente traceback "Unexpected error")
-            # e segnala "recovered" al primo poll riuscito.
+            # UpdateFailed → HA logs a single line (no "Unexpected error" traceback)
+            # and reports "recovered" on the first successful poll.
             raise UpdateFailed(f"[{label}] {e}") from e
 
     default_scan = SCAN_INTERVAL_DEFAULT_SEC
 
-    # --- leggi lo scan interval dalle opzioni ---
+    # --- read the scan interval from the options ---
     scan_seconds = int(
         entry.options.get(
             OPT_SCAN_INTERVAL,
@@ -104,7 +104,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     coordinator.data_source = source
 
-    # --- nuovo: listener delle opzioni per applicare subito il nuovo intervallo ---
+    # --- options listener: applies the new interval right away ---
     async def _options_updated(hass: HomeAssistant, updated_entry: ConfigEntry) -> None:
         store = hass.data.get(DOMAIN, {}).get(updated_entry.entry_id, {})
         new_ip = (
@@ -141,7 +141,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
     entry.async_on_unload(entry.add_update_listener(_options_updated))
 
-    # Primo bootstrap con retry progressivo (come tua versione)
+    # First refresh at startup, with progressive retries
     max_first_attempts = 6
     first_delay = 10
     success = False

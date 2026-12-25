@@ -1,9 +1,9 @@
-"""Sorgente Cloud di Tigo (motore ex tigosolar-online).
+"""Tigo Cloud source (engine from the former tigosolar-online).
 
-API cloud v4 (``mapi.tigoenergy.com``, la stessa dell'app) con fallback v3,
-gestione token, opzione Premium, backoff/throttle e Repair in caso di outage.
-Usata per CCA con firmware > 4.0.8 (endpoint locali protetti) o per chi non
-ha accesso locale al CCA.
+Cloud API v4 (``mapi.tigoenergy.com``, the same one the app uses) with v3
+fallback, token handling, Premium option, backoff/throttling and a Repair issue
+during outages. Used for CCAs with firmware > 4.0.8 (protected local endpoints)
+or when there is no local access to the CCA.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ _LOGGER = logging.getLogger(__name__)
 
 
 async def async_setup_cloud_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
-    """Login, scelta impianto, primo refresh. Popola hass.data per le piattaforme."""
+    """Log in, pick the system, do the first refresh. Fills hass.data for the platforms."""
     opts = {**entry.data, **entry.options}
     if opts.get(CONF_VERBOSE_LOGGING):
         logging.getLogger("custom_components.tigo").setLevel(logging.DEBUG)

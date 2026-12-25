@@ -44,7 +44,7 @@ _API_CHOICES = [API_AUTO, API_V4, API_V3]
 
 
 async def _validate_cloud(hass, email: str, password: str, api_pref: str) -> list[dict]:
-    """Login cloud e lista impianti; solleva TigoAuthError/TigoApiError."""
+    """Cloud login and list of systems; raises TigoAuthError/TigoApiError."""
     from .cloud import async_resolve_systems
 
     session = async_get_clientsession(hass)
@@ -74,7 +74,7 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             force_cloud = user_input.get(CONF_FORCE_CLOUD, False)
             local_pw = user_input.get(CONF_LOCAL_PASSWORD) or DEFAULT_LOCAL_PASSWORD
 
-            # Cloud scelto esplicitamente: l'IP non serve
+            # Cloud chosen explicitly: no IP needed
             if source == SOURCE_CLOUD:
                 return await self.async_step_cloud()
 
@@ -85,26 +85,26 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             else:
                 self._ip = ip_input
 
-                # Forza cloud: salta il rilevamento firmware (test/debug)
+                # Force cloud: skip firmware detection (test/debug)
                 if force_cloud:
                     return await self.async_step_cloud()
 
-                # ESP32: sorgente locale diretta, nessun rilevamento firmware
+                # ESP32: direct local source, no firmware detection
                 if source == SOURCE_ESP:
                     return await self._create_local_entry(ip_input, SOURCE_ESP, local_pw)
 
-                # CCA: sonda il firmware locale
+                # CCA: probe the local firmware
                 from .tigo_api import probe_local
                 self._probe = await self.hass.async_add_executor_job(probe_local, ip_input, local_pw)
-                _LOGGER.debug("Probe locale %s: %s", ip_input, self._probe)
+                _LOGGER.debug("Local probe %s: %s", ip_input, self._probe)
 
                 if not self._probe.get("reachable"):
                     errors["base"] = "cannot_connect"
                 elif self._probe.get("requires_cloud"):
-                    # Firmware > 4.0.8 (o locale bloccato): passa al login cloud
+                    # Firmware > 4.0.8 (or local access blocked): go to the cloud login
                     return await self.async_step_cloud()
                 else:
-                    # Locale accessibile: sorgente CCA classica
+                    # Local access works: standard CCA source
                     return await self._create_local_entry(ip_input, SOURCE_CCA, local_pw)
 
         return self.async_show_form(
@@ -119,7 +119,7 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_cloud(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Login all'account cloud Tigo."""
+        """Log in to the Tigo cloud account."""
         errors: dict[str, str] = {}
         if user_input is not None:
             api_pref = user_input.get(CONF_API_VERSION, API_AUTO)
@@ -159,7 +159,7 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         )
 
     async def async_step_select_system(self, user_input: dict[str, Any] | None = None) -> FlowResult:
-        """Selezione impianto quando l'account ne ha più di uno."""
+        """System selection when the account has more than one."""
         if user_input is not None:
             sid = int(user_input[CONF_SYSTEM_ID])
             chosen = next((s for s in self._systems if _system_id(s) == sid), None)
@@ -205,7 +205,7 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             },
         )
 
-    # ---- reauth (solo Cloud) ----
+    # ---- reauth (Cloud only) ----
     async def async_step_reauth(self, _entry_data: dict) -> FlowResult:
         return await self.async_step_reauth_confirm()
 
@@ -258,7 +258,7 @@ class TigoConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
 
 class TigoOptionsFlow(config_entries.OptionsFlow):
-    """Opzioni sorgenti locali (CCA / ESP32)."""
+    """Options for the local sources (CCA / ESP32)."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         super().__init__()
@@ -326,7 +326,7 @@ class TigoOptionsFlow(config_entries.OptionsFlow):
 
 
 class TigoCloudOptionsFlow(config_entries.OptionsFlow):
-    """Opzioni sorgente Cloud: intervalli, metriche per pannello, log."""
+    """Options for the Cloud source: intervals, per-panel metrics, logging."""
 
     def __init__(self, config_entry: config_entries.ConfigEntry) -> None:
         super().__init__()

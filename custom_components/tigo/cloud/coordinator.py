@@ -81,10 +81,10 @@ def _is_transient(err: TigoApiError) -> bool:
 
 
 async def _async_recorder_last_state(hass: HomeAssistant, entity_id: str):
-    """Ultimo stato numerico registrato dal recorder (None se assente).
+    """Last numeric state stored by the recorder (None if there is none).
 
-    Gli ultimi record possono essere ``unavailable``/vuoti (spegnimento,
-    ricaricamento): si leggono gli ultimi 25 e si prende il numerico più recente.
+    The latest records can be ``unavailable``/empty (shutdown, reload): read the
+    last 25 and take the most recent numeric one.
     """
     try:
         from homeassistant.components.recorder import get_instance, history
@@ -100,7 +100,7 @@ async def _async_recorder_last_state(hass: HomeAssistant, entity_id: str):
         _LOGGER.debug("Recorder lookup for %s failed: %s", entity_id, err)
         return None
     found = states.get(entity_id) or states.get(entity_id.lower()) or []
-    # L'ordine restituito non è garantito: si ordina esplicitamente.
+    # The returned order is not guaranteed: sort explicitly.
     for state in sorted(found, key=lambda st: st.last_updated, reverse=True):
         if _as_float(state) is not None:
             return state
@@ -120,8 +120,8 @@ class _EnergyState:
 
     cumulative_wh: float = 0.0
     d_prev: float = 0.0
-    # True dopo un seed senza il valore "oggi" noto: la prima lettura fa solo
-    # da riferimento (niente doppio conteggio dell'energia già nel lifetime).
+    # True after a seed without a known "today" value: the first reading is only
+    # a reference (energy already in the lifetime total is not counted twice).
     baseline_pending: bool = False
 
     def seed(self, lifetime_kwh: float, today_kwh: float | None) -> None:
@@ -684,9 +684,9 @@ class TigoDataUpdateCoordinator(DataUpdateCoordinator):
         }
 
     # ------------------------------------------------------------------ #
-    # restore seeding: chiamato PRIMA del primo refresh, così i contatori
-    # lifetime monotoni (Energy Dashboard) riprendono dall'ultimo valore
-    # invece di ripartire dall'energia di oggi a ogni riavvio di HA.
+    # restore seeding: called BEFORE the first refresh, so the monotonic lifetime
+    # counters (Energy Dashboard) resume from the last value instead of
+    # starting over from today's energy at every HA restart.
     # ------------------------------------------------------------------ #
     async def async_seed_from_restore(self) -> None:
         ent_reg = er.async_get(self.hass)
@@ -705,8 +705,8 @@ class TigoDataUpdateCoordinator(DataUpdateCoordinator):
             st = get_stored(entity_id)
             state = st.state if st else None
             if _as_float(state) is None:
-                # Nessuno stato salvato valido (es. entità migrate da un sensore
-                # che non era RestoreEntity): ultimo valore dal recorder.
+                # No valid saved state (e.g. entities migrated from a sensor that
+                # was not a RestoreEntity): use the last value from the recorder.
                 state = await _async_recorder_last_state(self.hass, entity_id)
             value = _as_float(state)
             if value is None:
@@ -715,9 +715,9 @@ class TigoDataUpdateCoordinator(DataUpdateCoordinator):
             return value, (state if same_day else None)
 
         def today_of(state) -> float | None:
-            """kWh di oggi già inclusi nel lifetime salvato (None = ignoto)."""
+            """Today's kWh already included in the saved lifetime total (None = unknown)."""
             if state is None:
-                return 0.0  # salvato in un giorno precedente: oggi riparte da 0
+                return 0.0  # saved on an earlier day: today starts from 0
             if "today_kwh" in state.attributes:
                 try:
                     return float(state.attributes["today_kwh"])

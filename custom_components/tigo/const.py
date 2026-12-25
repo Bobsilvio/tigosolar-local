@@ -4,7 +4,7 @@ import logging
 DOMAIN = "tigo"
 _LOGGER = logging.getLogger(__name__)
 
-# Sorgenti dati supportate
+# Supported data sources
 SOURCE_CCA = "CCA"
 SOURCE_ESP = "ESP32_WS"
 SOURCE_CLOUD = "CLOUD"
@@ -19,26 +19,26 @@ AUTH_HEADER = {
     "User-Agent": "Mozilla/5.0"
 }
 
-# Utente Basic-auth del pannello web locale del CCA (porta 80)
+# Basic-auth user of the local CCA web panel (port 80)
 LOCAL_USER = "Tigo"
-# Password web locale di default del CCA (sorgenti CCA/ESP)
+# Default local web password of the CCA (CCA/ESP sources)
 DEFAULT_LOCAL_PASSWORD = "$olar"
-# Chiave di config per la password web locale
+# Config key for the local web password
 CONF_LOCAL_PASSWORD = "local_password"
 
-# --- Cloud Tigo (firmware locale > 4.0.8: endpoint locali protetti da password) ---
-# Primo firmware che blocca il locale: da qui in su si passa al cloud (locale fino a 4.0.8 incluso).
+# --- Tigo cloud (local firmware > 4.0.8: password-protected local endpoints) ---
+# First firmware that blocks local access: from here on use the cloud (local up to 4.0.8 included).
 FIRMWARE_CLOUD_MIN = (4, 0, 9)
 
 CONF_SYSTEM_ID = "system_id"
-# Forza il cloud anche con firmware locale <= 4.0.8 (test/debug)
+# Force the cloud even with local firmware <= 4.0.8 (test/debug)
 CONF_FORCE_CLOUD = "force_cloud"
 
-# --- Scan interval (opzioni) ---
-OPT_SCAN_INTERVAL = "scan_interval"          # chiave opzione
-SCAN_INTERVAL_DEFAULT_SEC = 30                # default locale (secondi)
-SCAN_INTERVAL_MIN_SEC = 5                     # minimo consigliato (locale)
-SCAN_INTERVAL_MAX_SEC = 600                   # massimo (10 min)
+# --- Scan interval (options) ---
+OPT_SCAN_INTERVAL = "scan_interval"          # option key
+SCAN_INTERVAL_DEFAULT_SEC = 30                # local default (seconds)
+SCAN_INTERVAL_MIN_SEC = 5                     # recommended minimum (local)
+SCAN_INTERVAL_MAX_SEC = 600                   # maximum (10 min)
 
 # --- Local CCA data freshness ---
 # The CCA logs one row per minute; readings older than this are reported as unknown.

@@ -1,4 +1,4 @@
-"""Binary sensor: solo la sorgente Cloud (connettività API Tigo)."""
+"""Binary sensor: Cloud source only (Tigo API connectivity)."""
 from __future__ import annotations
 
 from homeassistant.config_entries import ConfigEntry

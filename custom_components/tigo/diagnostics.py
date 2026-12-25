@@ -1,4 +1,4 @@
-"""Diagnostica scaricabile (dati sensibili oscurati)."""
+"""Downloadable diagnostics (sensitive data redacted)."""
 from __future__ import annotations
 
 from typing import Any

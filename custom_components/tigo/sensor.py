@@ -153,9 +153,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         layout_info = layout_map.get(panel_id, {})
         parent_info = resolve_parents(panel_id, layout_map)
 
-        # --- Label leggibile e arricchimento device info per ESP ---
+        # --- Readable label and extra device info for the ESP ---
         if source == "ESP32_WS" and not layout_info:
-            # Usa il nome pannello dal WS se disponibile, altrimenti addr senza zeri iniziali
+            # Use the panel name from the WS if available, else addr without leading zeros
             ws_panel_name = data.get("PanelName")
             short = data.get("Addr") or panel_id
             display_label = ws_panel_name or short.lstrip("0") or short
@@ -167,7 +167,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry, async_add_e
         else:
             display_label = layout_info.get("label") or panel_id
 
-        # sensori standard
+        # standard sensors
         for param, prop in PANEL_PROPERTIES.items():
             if param == "Temp" and source != "ESP32_WS":
                 continue
@@ -345,7 +345,7 @@ class TigoPanelSensor(CoordinatorEntity, SensorEntity):
         self._layout = layout_info or {}
         self._parent_info = parent_info or {}
         self._display_label = display_label or panel_id
-        self._prop_name = name  # es. "Power", "Voltage", ...
+        self._prop_name = name  # e.g. "Power", "Voltage", ...
         self._attr_unique_id = f"{cca_prefix}_tigo_{panel_id}_{param.lower()}"
         self._attr_native_unit_of_measurement = native_unit_of_measurement
         self._attr_device_class = device_class
@@ -354,7 +354,7 @@ class TigoPanelSensor(CoordinatorEntity, SensorEntity):
 
         serial = self._layout.get("serial", panel_id)
         channel = self._layout.get("channel", "unknown")
-        #_LOGGER.debug("Seriale: %s- Channel: %s", serial, channel)
+        #_LOGGER.debug("Serial: %s- Channel: %s", serial, channel)
 
         connections = None
         if "." in channel:
@@ -384,7 +384,7 @@ class TigoPanelSensor(CoordinatorEntity, SensorEntity):
 
     @property
     def _current_label(self) -> str:
-        """Legge PanelName live dal coordinator; fallback al display_label iniziale."""
+        """Read PanelName live from the coordinator; fall back to the initial display_label."""
         data = self.coordinator.data or {}
         pd = data.get(self._panel_id) or {}
         return pd.get("PanelName") or self._display_label
@@ -429,7 +429,7 @@ _MAX_INTEGRATION_GAP = timedelta(minutes=READING_MAX_AGE_MIN)
 
 
 class _EnergyIntegrator:
-    """Integrazione trapezoidale semplice da W a kWh."""
+    """Simple trapezoidal integration from W to kWh."""
     def __init__(self):
         self.last_ts = None
         self.last_w = None
@@ -614,8 +614,8 @@ class TigoPanelPeriodEnergy(CoordinatorEntity, SensorEntity, RestoreEntity):
         self.hass.async_create_task(self._async_recompute_then_write())
 
     async def _async_recompute_then_write(self):
-        # sleep(0) cede il controllo: consente a TigoPanelEnergy di integrare
-        # il nuovo valore dal coordinator prima che leggiamo native_value
+        # sleep(0) yields control, so TigoPanelEnergy can integrate the new
+        # coordinator value before we read native_value
         await asyncio.sleep(0)
         await self._async_recompute()
         self.async_write_ha_state()
@@ -626,7 +626,7 @@ class TigoPanelPeriodEnergy(CoordinatorEntity, SensorEntity, RestoreEntity):
 
     @property
     def last_reset(self):
-        """Segnala a HA quando il periodo è stato azzerato (richiesto da TOTAL)."""
+        """Tell HA when the period was reset (required by TOTAL)."""
         return self._last_reset
 
     @property

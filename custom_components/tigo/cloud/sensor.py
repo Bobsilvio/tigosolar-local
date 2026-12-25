@@ -211,7 +211,7 @@ class TigoSystemProduction(_Base, RestoreSensor):
 
     @property
     def extra_state_attributes(self):
-        # Usato al riavvio per riprendere il contatore senza doppio conteggio.
+        # Used at restart to resume the counter without counting twice.
         return {
             "today_kwh": (self.coordinator.data or {}).get("system", {}).get(
                 "today_energy_kwh"
@@ -289,7 +289,7 @@ class TigoPanelEnergy(CoordinatorEntity, RestoreSensor):
 
     @property
     def extra_state_attributes(self):
-        # Usato al riavvio per riprendere il contatore senza doppio conteggio.
+        # Used at restart to resume the counter without counting twice.
         panels = (self.coordinator.data or {}).get("panels", {})
         return {
             "today_kwh": panels.get(self._meta.equipment_id, {}).get(

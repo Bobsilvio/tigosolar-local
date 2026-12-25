@@ -33,9 +33,9 @@ def _log_throttled(key: str, level: int, msg: str, min_interval_sec: int = 1800)
         _LOGGER.log(level, msg)
 
 def _auth_header(password: str | None = None) -> dict:
-    """Header per il pannello web locale del CCA (Basic auth Tigo:<password>).
+    """Header for the local CCA web panel (Basic auth Tigo:<password>).
 
-    password None/vuota -> default di fabbrica $olar (AUTH_HEADER)."""
+    password None/empty -> factory default $olar (AUTH_HEADER)."""
     if not password:
         return AUTH_HEADER
     token = base64.b64encode(f"{LOCAL_USER}:{password}".encode()).decode()
@@ -55,8 +55,8 @@ def _get_json(url: str, *, params: dict | None = None, timeout: float = 6.0, pas
         _log_throttled(f"readtimeout:{url}", logging.INFO, f"Tigo read-timeout on {url}: likely nightly standby")
         return None
     except requests.exceptions.ChunkedEncodingError as e:
-        # Il CCA chiude la connessione dopo pochi byte (IncompleteRead): succede
-        # con i firmware che bloccano l'accesso locale ai dati (> 4.0.8).
+        # The CCA closes the connection after a few bytes (IncompleteRead): this happens
+        # with firmware that blocks local access to the data (> 4.0.8).
         _log_throttled(
             "truncated", logging.WARNING,
             f"Tigo: truncated response from {url} ({e}). If the CCA firmware is > 4.0.8 "
@@ -74,7 +74,7 @@ def _get_json(url: str, *, params: dict | None = None, timeout: float = 6.0, pas
         return None
 
 def fetch_tigo_data_from_ws(ws_url: str) -> dict:
-    """Legge i dati dal WS e li restituisce come dict {panel_id: {...}}"""
+    """Read the data from the WS and return it as a dict {panel_id: {...}}"""
     try:
         ws = websocket.create_connection(ws_url, timeout=5)
         raw = ws.recv()
@@ -203,7 +203,7 @@ def fetch_tigo_data_from_ip(ip: str, password: str | None = None) -> dict:
             panel_data.setdefault(panel, {})[temp.capitalize()] = value
 
     for values in panel_data.values():
-        # RSSI è sempre negativo in dBm
+        # RSSI in dBm is always negative
         rssi = values.get("Rssi")
         if rssi:
             values["Rssi"] = -abs(rssi)
@@ -321,7 +321,7 @@ def fetch_daily_energy(ip: str, password: str | None = None) -> dict:
     }
 
 def _parse_version(software: str | None) -> tuple[int, ...] | None:
-    """Estrae una tupla di versione da una stringa tipo '4.0.4' o '4.0.4-abc'."""
+    """Extract a version tuple from a string like '4.0.4' or '4.0.4-abc'."""
     if not software:
         return None
     m = re.search(r"(\d+)\.(\d+)\.(\d+)", str(software))
@@ -339,14 +339,14 @@ def _tcp_reachable(ip: str, port: int = 80, timeout: float = 3.0) -> bool:
 
 
 def probe_local(ip: str, password: str | None = None) -> dict:
-    """Sonda il CCA locale per decidere se usare la sorgente locale o il cloud.
+    """Probe the local CCA to decide between the local source and the cloud.
 
-    Ritorna:
-      - reachable: il device risponde su TCP:80
-      - software: versione firmware se leggibile con la vecchia password
-      - local_ok: si sono ottenuti dati validi dei pannelli in locale
-      - requires_cloud: firmware >= FIRMWARE_CLOUD_MIN, oppure raggiungibile ma
-        senza accesso locale ai dati (password nuova) -> serve login cloud
+    Returns:
+      - reachable: the device answers on TCP:80
+      - software: firmware version, if readable with the given password
+      - local_ok: valid panel data was read locally
+      - requires_cloud: firmware >= FIRMWARE_CLOUD_MIN, or reachable but with
+        no local access to the data (new password) -> cloud login needed
     """
     reachable = _tcp_reachable(ip)
     info = fetch_device_info(ip, password) if reachable else {}
@@ -363,8 +363,8 @@ def probe_local(ip: str, password: str | None = None) -> dict:
     if version is not None:
         requires_cloud = version >= FIRMWARE_CLOUD_MIN
     else:
-        # Versione non leggibile: se raggiungibile ma senza dati locali,
-        # il firmware nuovo ha bloccato il locale -> cloud.
+        # Version not readable: if reachable but without local data,
+        # the new firmware has blocked local access -> cloud.
         requires_cloud = reachable and not local_ok
 
     return {

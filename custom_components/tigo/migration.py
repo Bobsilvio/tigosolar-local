@@ -1,18 +1,18 @@
-"""Migrazione delle config entry verso la versione 3.
+"""Migration of config entries to version 3.
 
-Due integrazioni condividevano il dominio ``tigo``:
+Two integrations used to share the ``tigo`` domain:
 
-* **tigosolar-local** (questa) -- entry v1. Sorgenti CCA/ESP32 invariate; la
-  vecchia sorgente Cloud (client sincrono, chiavi ``username``/``password``)
-  viene convertita al motore Cloud ex tigosolar-online.
-* **tigosolar-online** -- entry v1 (solo email/password) e v2 (con
-  ``system_id``, opzioni premium/api_version). Chi passa da online a local
-  si ritrova queste entry: basta marcarle come sorgente Cloud, gli unique_id
-  delle entità sono già quelli del motore Cloud (storico preservato).
+* **tigosolar-local** (this one) -- v1 entries. CCA/ESP32 sources are unchanged;
+  the old Cloud source (synchronous client, ``username``/``password`` keys) is
+  converted to the Cloud engine from the former tigosolar-online.
+* **tigosolar-online** -- v1 entries (email/password only) and v2 entries (with
+  ``system_id``, premium/api_version options). Users moving from online to local
+  still have these entries: marking them as Cloud source is enough, because the
+  entity unique_ids are already those of the Cloud engine (history is kept).
 
-Le due integrazioni non potevano coesistere (stessa cartella
-``custom_components/tigo``), quindi un'entry v1 con ``email`` è di online,
-una con ``ip_address``/``source``/``username`` è di local.
+The two integrations could not coexist (same ``custom_components/tigo`` folder),
+so a v1 entry with ``email`` comes from online, and one with
+``ip_address``/``source``/``username`` comes from local.
 """
 
 from __future__ import annotations
@@ -32,11 +32,11 @@ _LOGGER = logging.getLogger(__name__)
 
 CONFIG_VERSION = 3
 
-# Chiavi della vecchia sorgente Cloud di local (<= 3.1.x)
+# Keys of the old Cloud source of local (<= 3.1.x)
 _LEGACY_USERNAME = "username"
 
-# Sensori di sistema della vecchia sorgente Cloud di local -> unique_id suffix
-# del motore Cloud. Le chiavi senza equivalente vengono rimosse.
+# System sensors of the old Cloud source of local -> unique_id suffix
+# of the Cloud engine. Keys without an equivalent are removed.
 _LEGACY_SYSTEM_MAP = {
     "power_now_w": "current_power",
     "energy_today_wh": "production_today",
@@ -52,9 +52,9 @@ _LEGACY_SYSTEM_KEYS = {
     "energy_lifetime_wh",
     "reclaimed_today_wh",
 }
-# Sensori per pannello: suffix legacy -> suffix motore Cloud (None = rimuovi).
-# energy_today (TOTAL, giornaliero) non è compatibile con l'energia lifetime
-# (TOTAL_INCREASING) del motore Cloud: niente rimappatura.
+# Per-panel sensors: legacy suffix -> Cloud engine suffix (None = remove).
+# energy_today (TOTAL, daily) is not compatible with the lifetime energy
+# (TOTAL_INCREASING) of the Cloud engine: not remapped.
 _LEGACY_PANEL_MAP = {
     "power": "power",
     "reclaimed": "reclaimed",
@@ -63,7 +63,7 @@ _LEGACY_PANEL_MAP = {
 
 
 async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Porta l'entry alla versione 3 (chiamata da HA prima del setup)."""
+    """Bring the entry to version 3 (called by HA before setup)."""
     if entry.version >= CONFIG_VERSION:
         return True
 
@@ -74,7 +74,7 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
 
     if CONF_EMAIL in data:
-        # Entry di tigosolar-online (v1 o v2): diventa sorgente Cloud.
+        # tigosolar-online entry (v1 or v2): becomes a Cloud source.
         data["source"] = SOURCE_CLOUD
         options = dict(entry.options)
         options.setdefault("premium", False)
@@ -90,13 +90,13 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         _migrate_legacy_cloud(hass, entry, data)
         return True
 
-    # Sorgenti locali CCA / ESP32: nessun cambiamento ai dati.
+    # Local CCA / ESP32 sources: no change to the data.
     hass.config_entries.async_update_entry(entry, version=CONFIG_VERSION)
     return True
 
 
 def _migrate_legacy_cloud(hass: HomeAssistant, entry: ConfigEntry, data: dict) -> None:
-    """Vecchia sorgente Cloud di local -> motore Cloud (ex online)."""
+    """Old Cloud source of local -> Cloud engine (from online)."""
     sid = int(data["system_id"])
     email = entry.options.get(_LEGACY_USERNAME) or data.get(_LEGACY_USERNAME)
     password = entry.options.get(CONF_PASSWORD) or data.get(CONF_PASSWORD)
@@ -123,7 +123,7 @@ def _migrate_legacy_cloud(hass: HomeAssistant, entry: ConfigEntry, data: dict) -
 
 
 def _migrate_legacy_cloud_registry(hass: HomeAssistant, entry: ConfigEntry, sid: int) -> None:
-    """Rimappa unique_id di entità e identifier dei device al nuovo schema."""
+    """Remap entity unique_ids and device identifiers to the new scheme."""
     ent_reg = er.async_get(hass)
     prefix = f"tigo_cloud_{sid}_"
 
@@ -165,5 +165,5 @@ def _migrate_legacy_cloud_registry(hass: HomeAssistant, entry: ConfigEntry, sid:
         if not changed:
             continue
         if any(get_device(dev_reg, i, entry.entry_id) for i in new_ids):
-            continue  # già presente un device col nuovo identifier
+            continue  # a device with the new identifier already exists
         dev_reg.async_update_device(dev.id, new_identifiers=new_ids)

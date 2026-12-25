@@ -1,6 +1,6 @@
-"""Costanti della sorgente Cloud (motore ex tigosolar-online)."""
+"""Constants of the Cloud source (engine from the former tigosolar-online)."""
 
-from ..const import DOMAIN  # noqa: F401  (stesso dominio "tigo")
+from ..const import DOMAIN  # noqa: F401  (same "tigo" domain)
 
 # --- config entry / options keys ---
 CONF_PREMIUM = "premium"

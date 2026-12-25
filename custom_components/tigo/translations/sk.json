@@ -7,21 +7,35 @@
         "data": {
           "ip_address": "IP adresa",
           "source": "Zdroj",
-          "force_cloud": "Vynútiť cloud (na test, ignoruje firmvér)"
+          "force_cloud": "Vynútiť cloud (na test, ignoruje firmvér)",
+          "local_password": "Heslo lokálneho panela (ak ste ho nemenili, nechajte $olar)"
+        },
+        "data_description": {
+          "local_password": "Heslo HTTP Basic webového panela CCA (používateľ Tigo, port 80). Predvolené $olar."
         }
       },
       "cloud": {
         "title": "Prihlásenie do účtu Tigo",
         "description": "Prihláste sa do účtu Tigo (rovnaké prihlasovacie údaje ako v aplikácii Tigo). Zistený lokálny firmvér: {fw}.",
         "data": {
+          "email": "Email",
           "password": "Heslo",
-          "email": "Email"
+          "premium": "Mám predplatné Tigo EI Premium",
+          "api_version": "Verzia API"
         }
       },
       "select_system": {
         "title": "Vyberte systém",
         "data": {
           "system_id": "Systém"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opätovné overenie Tigo",
+        "description": "Platnosť tokenu Tigo vypršala alebo bol odmietnutý. Zadajte znova svoje prihlasovacie údaje.",
+        "data": {
+          "email": "Email",
+          "password": "Heslo"
         }
       }
     },
@@ -32,7 +46,8 @@
       "no_systems": "Pre tento účet sa nenašiel žiadny systém."
     },
     "abort": {
-      "already_configured": "Tento systém je už nakonfigurovaný."
+      "already_configured": "Tento systém je už nakonfigurovaný.",
+      "reauth_successful": "Opätovné overenie bolo úspešné."
     }
   },
   "options": {
@@ -42,15 +57,35 @@
         "data": {
           "ip_address": "IP adresa",
           "source": "Zdroj",
+          "scan_interval": "Interval aktualizácie (sekundy)",
+          "api_version": "Verzia API",
+          "premium": "Predplatné Tigo EI Premium",
+          "panel_scan_interval": "Interval čítania panelov (sekundy)",
+          "energy_poll_interval": "Interval čítania energie (sekundy)",
+          "night_skip": "Vynechať čítanie v noci",
+          "enable_voltage": "Vytvoriť senzory napätia pre každý panel",
+          "enable_current": "Vytvoriť senzory prúdu pre každý panel",
+          "enable_rssi": "Vytvoriť senzory signálu pre každý panel",
+          "verbose_logging": "Podrobné ladiace záznamy",
+          "probe_extra_hardware": "Zisťovať a zaznamenávať ďalší hardvér (meniče/merače/batérie) na diagnostiku",
+          "local_password": "Heslo lokálneho panela",
           "username": "Email",
-          "password": "Heslo (nechajte prázdne pre zachovanie)",
-          "scan_interval": "Interval aktualizácie (sekundy)"
+          "password": "Heslo (nechajte prázdne pre zachovanie)"
+        },
+        "data_description": {
+          "local_password": "Heslo HTTP Basic webového panela CCA (používateľ Tigo, port 80)."
         }
       }
     },
     "error": {
       "invalid_ip": "Nesprávny formát IP adresy.",
       "invalid_scan_interval": "Interval aktualizácie mimo rozsahu."
+    }
+  },
+  "issues": {
+    "api_unreachable": {
+      "title": "Cloud Tigo je nedostupný",
+      "description": "Cloudové API Tigo už nejaký čas neodpovedá. Údaje sú pozastavené a obnovia sa automaticky, keď bude služba opäť dostupná; integrácia predlžuje intervaly medzi pokusmi a rešpektuje obmedzenia služby."
     }
   }
 }
