@@ -39,3 +39,7 @@ OPT_SCAN_INTERVAL = "scan_interval"          # chiave opzione
 SCAN_INTERVAL_DEFAULT_SEC = 30                # default locale (secondi)
 SCAN_INTERVAL_MIN_SEC = 5                     # minimo consigliato (locale)
 SCAN_INTERVAL_MAX_SEC = 600                   # massimo (10 min)
+
+# --- Local CCA data freshness ---
+# The CCA logs one row per minute; readings older than this are reported as unknown.
+READING_MAX_AGE_MIN = 15
