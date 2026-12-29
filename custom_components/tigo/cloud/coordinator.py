@@ -138,11 +138,12 @@ class _EnergyState:
             self.baseline_pending = False
             self.d_prev = current_wh
             return
-        if current_wh >= self.d_prev:
+        # The day's figure only starts over at midnight, see rollover(). A lower
+        # reading within the day is a partial cloud answer or the rounding of the
+        # restored value: keep the highest, never count the day again.
+        if current_wh > self.d_prev:
             self.cumulative_wh += current_wh - self.d_prev
-        else:  # daily/meter reset detected within the day
-            self.cumulative_wh += current_wh
-        self.d_prev = current_wh
+            self.d_prev = current_wh
 
     def rollover(self) -> None:
         # New local day: next reading is the day's first; keep cumulative.
